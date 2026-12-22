@@ -4,6 +4,10 @@ import psycopg
 from psycopg.rows import dict_row
 from fastapi import FastAPI, HTTPException
 
+from pydantic import BaseModel
+from app.extractor import extract_message
+from app.schemas import ParsedMessage
+
 from app.finance import (
     calculate_biweekly_free_balance,
     calculate_weekend_budget_left,
@@ -14,6 +18,8 @@ app = FastAPI(title="FinOps RPG Agent", version="0.1.0")
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 
+class ParsedRequest(BaseModel):
+    text: str
 
 @app.get("/health")
 def health_check():
@@ -82,3 +88,10 @@ def get_weekly_xp():
         return calculate_weekly_xp(entries)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/parse", response_model=ParsedMessage)
+def parse_free_text(req: ParsedRequest):
+    try:
+        return extract_message(req.text)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error en extracción: {str(e)}")
