@@ -48,7 +48,7 @@ class XPUpdate(BaseModel):
 
 class ParsedMessage(BaseModel):
     """Contrato principal que devolverá el LLM con Structured Outputs."""
-    intent: Literal["expense", "xp", "ambiguos", "unknown"]
+    intent: Literal["expense", "xp", "ambiguous", "unknown"]
     expense: Optional[ExpenseExtraction] = None
     xp_update: Optional[XPUpdate] = None
     clarification_question: Optional[str] = Field(
@@ -62,7 +62,7 @@ class ParsedMessage(BaseModel):
             raise ValueError("intent='expense' requiere el objeto 'expense'")
         if self.intent == "xp" and self.xp_update is None:
             raise ValueError("intent='xp' requiere el objeto 'xp_update")
-        if self.intent == "ambiguos" and not self.clarification_question:
+        if self.intent == "ambiguous" and not self.clarification_question:
             raise ValueError("intent='ambiguous' requiere 'clarification_question'")
         return self
         
