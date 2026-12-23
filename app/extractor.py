@@ -40,6 +40,7 @@ REGLAS DE AMBIGÜEDAD:
 - Si menciona un gasto pero NO incluye el monto (ej. "cené con mi novia"), usa intent="ambiguous" y llena clarification_question pidiendo el monto.
 - Si el mensaje no es ni un gasto ni una misión RPG, usa intent="unknown".
 - Nunca inventes montos que no estén en el texto.
+- Si menciona un monto pero NO dice en qué se gastó (ej. "gasté 300", "pagué 500", "compré algo por 150"), usa intent="ambiguous" y pregunta en qué fue y a qué categoría corresponde.
 """
 
 # Esquema OpenAPI plano para Gemini (evita anyOf de Optional y Decimal)

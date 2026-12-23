@@ -6,7 +6,8 @@ from fastapi import FastAPI, HTTPException
 
 from pydantic import BaseModel
 from app.extractor import extract_message
-from app.schemas import ParsedMessage
+from app.schemas import ParsedMessage, ExpenseExtraction, XPUpdate
+from app.validation import IngestionPreview, build_ingestion_preview
 
 from app.finance import (
     calculate_biweekly_free_balance,
@@ -95,3 +96,53 @@ def parse_free_text(req: ParsedRequest):
         return extract_message(req.text)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error en extracción: {str(e)}")
+
+@app.post("/ingest/preview", response_model=IngestionPreview)
+def preview_ingestion(req: ParsedRequest):
+    try:
+        parsed = extract_message(req.text)
+        return build_ingestion_preview(parsed)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error en vista previa: {str(e)}")
+
+@app.post("/transactions", status_code=201)
+def create_transaction(expense: ExpenseExtraction):
+    try:
+        with psycopg.connect(DATABASE_URL, row_factory=dict_row) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO transactions (description, category, amount, is_weekend_budget)
+                    VALUES (%s, %s::expense_category, %s, %s)
+                    RETURNING id, description, category, amount, is_weekend_budget, ocurred_at;
+                    """,
+                    (
+                        expense.description,
+                        expense.category.value,
+                        expense.amount,
+                        expense.is_weekend_budget,
+                    ),
+                )
+                row = cur.fetchone()
+        row["amount"] = float(row["amount"])
+        return row
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al guardar el gasto: {str(e)}")
+
+@app.post("/xp", status_code=201)
+def create_xp_log(xp: XPUpdate):
+    try:
+        with psycopg.connect(DATABASE_URL, row_factory=dict_row) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO xp_logs (mission_code, xp_earned, notes)
+                    VALUES (%s, %s, %s)
+                    RETURNING id, mission_code, xp_earned, notes, logged_at; 
+                    """,
+                    (xp.mission_code.value, xp.xp_earned, xp.notes),
+                )
+                row = cur.fetchone()
+        return row
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al guardar XP: {str(e)}")        
